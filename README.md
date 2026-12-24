@@ -22,8 +22,12 @@ Sites runs the backend, so you can use the installed plugin in supported
 ChatGPT chats without keeping your Mac awake, running a local MCP server,
 maintaining a tunnel, or managing a separate server yourself. This is managed
 hosting; it still requires a hosted backend and a valid Paprika connection.
-The prompt covers owner-only access, secret storage, recipe and pantry tools,
-verification, and phone/chat setup. The instructions below are for local use.
+The prompt covers owner-only access, encrypted token storage, recipe and pantry
+tools, verification, and phone/chat setup. It also requires a hosted
+**Sign in / refresh connection** form so you can replace an expired or rejected
+token from your phone without your Mac, manual secret changes, or redeployment.
+Your Paprika password is used only for sign-in and is not stored.
+The instructions below are for local use.
 
 ## Install
 

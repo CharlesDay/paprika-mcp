@@ -87,20 +87,49 @@ Authentication and secrets
    identity headers supplied by arbitrary callers outside the Sites boundary.
    This is a single-owner connection, not a shared token for other users.
 
-7. If an authorized local Paprika token already exists, transfer it directly
-   into the Site's secret configuration without printing it. Otherwise provide
-   a secure sign-in flow or local login step. Do not ask me to paste my password
-   into chat. Store only the resulting token, not my Paprika password.
+7. Require a private, mobile-friendly Paprika sign-in and re-login flow on the
+   hosted Site, including a "Sign in / refresh connection" action. I must be
+   able to generate a replacement token from my phone without access to my
+   Mac, a local login command, manual secret editing, or a redeployment.
+   Tokens can expire or be rejected; do not promise a fixed lifetime or assume
+   they last forever. Do not ask me to paste credentials into chat or expose
+   credential entry as an MCP tool.
+
+   Send credentials over HTTPS to the owner-authorized hosted login endpoint,
+   which authenticates with Paprika. Use the password only for that request;
+   never persist or log it. Clear the password field after submission. Restrict
+   login to the verified owner, enforce same-origin/CSRF protection, validate
+   and bound inputs, rate-limit attempts, and redact authentication errors.
+   Verify each new token with a read-only Paprika request before replacing
+   the saved connection. Failed authentication must preserve the existing
+   token; report storage failures accurately without claiming success.
+
+   Persist only the resulting token in private hosted storage, encrypted with
+   authenticated encryption using a maintained platform/library primitive
+   (for example, WebCrypto AES-GCM). For Sites R2, bind BUCKET and keep a
+   separate PAPRIKA_TOKEN_ENCRYPTION_KEY in hosted secrets. Keep the owner
+   identity setting in hosted configuration. Read the current saved token for
+   each MCP request so a refreshed connection takes effect without restarting
+   or redeploying. Fail closed on corrupt or undecryptable saved credentials.
+   Preserve tokens across deployments and document encryption-key recovery
+   and rotation; do not silently regenerate the key on every deployment.
+
+   An authorized local token may optionally bootstrap PAPRIKA_TOKEN as a
+   hosted secret without printing it, but must not replace the hosted sign-in
+   flow. Once a saved refreshed token exists, it takes precedence; do not
+   silently fall back to an older bootstrap token if decryption fails.
    Keep tokens out of source, Git history, browser bundles, URLs, logs, and
-   public tool output. Configure PAPRIKA_TOKEN and an owner identity setting
-   as hosted secrets. Do not copy .local/, backups, or cached recipe data into
-   the deployment. Document how to refresh the hosted token when it expires.
+   public tool output. Do not copy .local/, backups, or cached recipe data into
+   the deployment.
 
 Site and connection
 
 8. Build a small, mobile-friendly connection page with a read-only connection
-   check, a clear success/error message, and instructions for using the plugin
-   in ChatGPT. Include example prompts such as:
+   check, a clear success/error message, the sign-in/refresh form, and the last
+   successful token refresh time when available. If Paprika rejects a token,
+   direct me to this page to sign in again. Explain that my password is not
+   stored and that reconnecting works with my computer offline. Include
+   instructions for using the plugin in ChatGPT and example prompts such as:
    - What can I cook with what is in my pantry?
    - Find my saved chocolate chip cookie recipe.
    - Add eggs to my pantry.
@@ -108,8 +137,15 @@ Site and connection
 
 9. Test protocol discovery, authorization failures, owner reads, request
    encoding, input validation, update preservation, stale-hash rejection,
-   pagination, error redaction, and uncertain-write behavior. Use mocked
-   writes; do not create or change real pantry items merely to test setup.
+   pagination, error redaction, and uncertain-write behavior. Also test
+   owner-only login, cross-origin rejection, input limits, rate limiting,
+   encrypted token persistence, invalid credentials, verification before
+   replacement, preservation of the previous token on authentication failure,
+   corrupt ciphertext/key failures, and immediate MCP use of a refreshed token.
+   Use mocked credentials for login tests and distinguish these tests from a
+   real sign-in. Never request a password in chat merely to run a live test.
+   Use mocked writes; do not create or change real pantry items merely to test
+   setup.
    Build and publish the Site privately using its supported workflow.
 
 10. Use the plugin created by Sites publication. Check whether it is already
@@ -129,7 +165,9 @@ Return the deployed Site URL, the plugin name/install link or installation
 status, and short instructions for selecting it in a normal ChatGPT chat on
 desktop or phone. Confirm whether my computer can be offline. State any
 remaining account, client, authentication, or verification limitations.
-Keep the hosted source and deployment/secret-rotation instructions available
+Include phone-friendly reconnect instructions and state whether real sign-in
+was tested or only mocked. Keep the hosted source and deployment/secret-rotation
+instructions available
 for future maintenance. Do not expose the connection publicly or introduce
 paid services without asking me first.
 ```
@@ -144,6 +182,11 @@ That checks the everyday chat workflow. A successful Site connection check
 alone does not prove that the plugin is available in a particular phone app or
 account. If it is missing, check installation, the signed-in account, and the
 client's plugin support.
+
+If the Paprika token later expires or is rejected, open the private Site on
+your phone and choose **Sign in / refresh connection**. Enter your Paprika
+Cloud Sync credentials there, not in chat. The hosted flow should verify and
+save the replacement token without requiring your Mac or a new deployment.
 
 References: [ChatGPT MCP and plugins](https://learn.chatgpt.com/docs/extend/mcp),
 [local setup and behavior](../README.md).
