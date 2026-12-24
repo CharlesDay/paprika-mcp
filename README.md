@@ -3,7 +3,14 @@
 A local stdio MCP server for your Paprika Cloud Sync account. It has ten tools:
 recipe search/get/create/update, categories, sync status, pantry get/add/update,
 and pantry locations. The MCP client starts the process as needed; no port,
-public server, background service, or OpenAI API key is needed.
+public server, background service, or model-provider API key is needed by this
+server. Your AI client has its own account and model requirements.
+
+Works with clients that can launch **local MCP stdio servers**, including
+Claude Code, Codex, Cursor, Gemini CLI, and VS Code with GitHub Copilot.
+The server and Paprika sign-in are shared; each client has its own configuration
+format. A web-only client that accepts only remote MCP URLs cannot launch this
+local server directly.
 
 ## Install
 
@@ -34,17 +41,100 @@ file. Login is separate from MCP tools so credentials never need to enter chat.
 If authentication expires, run `login.py` again; the running server reads the
 token file on each request.
 
-## Connect to Codex
+## Connect your AI agent
+
+Install and sign in once, then point each client at the same checkout. No
+credentials belong in the MCP configuration: the server finds its token relative
+to `paprika.py`, regardless of the client's working directory. Each client starts
+its own process, but they use the same Paprika account.
+
+The examples below use macOS/Linux paths. Run CLI registration commands from
+the repository root. For JSON/TOML examples, replace `/absolute/path/to/paprika-mcp`
+with the real absolute path; do not rely on `~` or `$PWD` expanding inside JSON.
+Merge entries into existing configuration rather than replacing other servers.
+
+### Shared launch settings (any local stdio MCP client)
+
+| Setting | Value |
+| --- | --- |
+| Server name | `paprika` |
+| Transport | `stdio` |
+| Command | `/absolute/path/to/paprika-mcp/.venv/bin/python` |
+| Arguments | `/absolute/path/to/paprika-mcp/server.py` (one argument) |
+| Environment | None required after local sign-in |
+
+Use these values in your client's "Add MCP server" form or its configuration
+file. Do not configure an HTTP URL or start a separate background process.
+The client owns the process and communicates over stdin/stdout.
+
+### Claude Code
+
+```sh
+claude mcp add --transport stdio --scope user paprika -- "$PWD/.venv/bin/python" "$PWD/server.py"
+claude mcp get paprika
+```
+
+User scope makes the server available across your projects. Use `--scope project`
+instead to write a project `.mcp.json`; collaborators must replace your local
+paths with their own installation paths. In Claude Code, run `/mcp` to check
+the connection and available tools. See the [official Claude Code MCP guide](https://code.claude.com/docs/en/mcp).
+
+### Shared JSON configuration: Cursor and Gemini CLI
+
+These clients accept the same `mcpServers` shape:
+
+```json
+{
+  "mcpServers": {
+    "paprika": {
+      "command": "/absolute/path/to/paprika-mcp/.venv/bin/python",
+      "args": ["/absolute/path/to/paprika-mcp/server.py"]
+    }
+  }
+}
+```
+
+| Client | User configuration | Project configuration |
+| --- | --- | --- |
+| Cursor | `~/.cursor/mcp.json` | `.cursor/mcp.json` |
+| Gemini CLI | `~/.gemini/settings.json` | `.gemini/settings.json` |
+
+Choose one scope per client to avoid duplicate entries. Reload the client after
+editing. This JSON also works in Claude Code's project `.mcp.json`.
+See [Cursor MCP configuration](https://cursor.com/docs/context/mcp) and
+[Gemini CLI MCP configuration](https://geminicli.com/docs/tools/mcp-server/).
+
+### VS Code / GitHub Copilot
+
+For VS Code's editor-managed configuration, create or merge into
+`.vscode/mcp.json` in the workspace. This format uses `servers`, not `mcpServers`:
+
+```json
+{
+  "servers": {
+    "paprika": {
+      "type": "stdio",
+      "command": "/absolute/path/to/paprika-mcp/.venv/bin/python",
+      "args": ["/absolute/path/to/paprika-mcp/server.py"]
+    }
+  }
+}
+```
+
+Start/enable the server through VS Code's MCP controls and make its tools
+available to your agent session. For SSH, WSL, or container workspaces, the
+Python environment, checkout, and Paprika sign-in must exist on the host where
+the server actually runs. See the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+### Codex
 
 ```sh
 codex mcp add paprika -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-Reload MCP servers or start a new chat after registration. If you have a large
-recipe collection, set `tool_timeout_sec = 600` under `[mcp_servers.paprika]`
-in your Codex config: the first search downloads all recipe details. Subsequent
-searches check the index and only fetch changed records. The cache lives in
-process memory and disappears on restart.
+Reload MCP servers or start a new chat after registration. For a large recipe
+collection, set `tool_timeout_sec = 600` under `[mcp_servers.paprika]` in your
+Codex config.
 
 Equivalent config (paths must match the installation):
 
@@ -55,7 +145,23 @@ args = ["/absolute/path/to/paprika-mcp/server.py"]
 tool_timeout_sec = 600
 ```
 
-Example requests:
+### Verify the connection (all clients)
+
+Ask your agent: **"Use Paprika's get_sync_status, then get_pantry. Don't change
+anything."** You should see the server's tools and a successful read. Registering
+a server alone does not verify Paprika authentication. If it fails, run
+`.venv/bin/python login.py --check` from the repository and check the client's
+MCP logs. Re-run `login.py` if the token is rejected.
+
+The first recipe search downloads all recipe details. Subsequent searches check
+the index and fetch only changed records. For large collections, increase your
+client's tool-call timeout if supported (for example, 600 seconds). The cache
+is per process and disappears when that client restarts the server.
+
+The stdio protocol is tested automatically; individual client setup examples
+are based on their linked documentation, not an end-to-end test of every app.
+
+## Example requests
 
 - “Find my recipes with chickpeas and spinach.”
 - “Save this soup recipe to Paprika.”
