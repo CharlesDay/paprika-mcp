@@ -12,6 +12,19 @@ The server and Paprika sign-in are shared; each client has its own configuration
 format. A web-only client that accepts only remote MCP URLs cannot launch this
 local server directly.
 
+## Use Paprika in normal ChatGPT chats or on your phone
+
+Use the [copyable hosted-connection prompt](docs/hosted-chatgpt-prompt.md) to
+ask an agent with Sites access to create and publish a private Paprika Site
+and ChatGPT plugin from this implementation.
+
+Sites runs the backend, so you can use the installed plugin in supported
+ChatGPT chats without keeping your Mac awake, running a local MCP server,
+maintaining a tunnel, or managing a separate server yourself. This is managed
+hosting; it still requires a hosted backend and a valid Paprika connection.
+The prompt covers owner-only access, secret storage, recipe and pantry tools,
+verification, and phone/chat setup. The instructions below are for local use.
+
 ## Install
 
 Requires Python 3.11 or newer. From the cloned repository:
